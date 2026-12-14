@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f6f5e">
+<link rel="icon" href="data:,">
+<title>Personal Expenses</title>
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--ink:#1d2622;--soft:#5d6b65;--line:#d9e0dc;--accent:#2f6f5e;--accent-ink:#fff;--accent-soft:#e3efe9;--warn:#b3261e;--warn-soft:#fbe9e7;--ok:#1e7b3c;--ok-soft:#e5f4ea;--amber:#9a6200;--amber-soft:#fff3d6;--input:#fff;--shadow:0 1px 3px rgba(0,0,0,.08)}
+html[data-theme=dark]{--bg:#141917;--card:#1e2522;--ink:#e6ece9;--soft:#9aa8a1;--line:#33403a;--accent:#5fb89c;--accent-ink:#0d1512;--accent-soft:#213a31;--warn:#ff8a80;--warn-soft:#3a2220;--ok:#7bd69a;--ok-soft:#1f3527;--amber:#ffc65c;--amber-soft:#3a3020;--input:#151b18;--shadow:none}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,Roboto,Arial,sans-serif}
+header{background:var(--accent);color:var(--accent-ink);padding:10px 16px 0;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;flex:1}
+#status{font-size:13px;padding:3px 10px;border-radius:20px;background:rgba(255,255,255,.18);cursor:pointer;white-space:nowrap}
+nav{display:flex;gap:2px;margin-top:8px;overflow-x:auto}
+nav button{background:transparent;border:0;color:var(--accent-ink);opacity:.8;padding:10px 14px;font:inherit;font-weight:600;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:17px;margin:0 0 8px}
+.hint{color:var(--soft);font-size:14px;margin:4px 0 8px}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--accent)}
+button.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.danger{color:var(--warn)}
+button.small{padding:4px 10px;font-size:14px}
+button.x{border:0;background:transparent;color:var(--soft);font-size:18px;padding:4px 8px}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--input);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.right{margin-left:auto}
+.muted{color:var(--soft)}
+.small{font-size:14px}
+.big{font-size:26px;font-weight:700}
+.list .it{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.list .it:last-child{border-bottom:0}
+.it.done .nm{text-decoration:line-through;color:var(--soft)}
+.it .nm{font-weight:600}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:5px 12px;margin:3px;cursor:pointer;background:var(--card);font:inherit;color:var(--ink)}
+.chip:hover{border-color:var(--accent)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--soft);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--accent-soft)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;min-width:60px}
+.bar>i{display:block;height:100%;background:var(--accent)}
+.bar.over>i{background:var(--warn)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:12px;font-weight:600}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.amber{background:var(--amber-soft);color:var(--amber)}
+.tag.soft{background:var(--accent-soft);color:var(--ink)}
+.up{color:var(--warn);font-weight:600}.down{color:var(--ok);font-weight:600}
+.banner{background:var(--amber-soft);color:var(--ink);border:1px solid var(--amber);border-radius:12px;padding:12px 16px;margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.monthpick{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.monthpick b{font-size:18px;min-width:170px;text-align:center}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumb{position:relative;width:84px;height:84px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--bg);cursor:zoom-in}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb button{position:absolute;top:2px;right:2px;padding:0 6px;font-size:14px;border-radius:6px}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 10px}
+#overlay.on{display:flex}
+.sheet{background:var(--card);border-radius:14px;padding:18px;width:100%;max-width:900px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.sheet h2{margin:0 0 12px}
+.lines{display:grid;grid-template-columns:2fr 80px 110px 1.3fr 100px 40px;gap:6px;align-items:center}
+.lines .hd{font-size:13px;color:var(--soft);font-weight:600}
+.field{display:flex;flex-direction:column;gap:3px;font-size:14px;color:var(--soft)}
+.field input,.field select,.field textarea{color:var(--ink);font-size:16px}
+#photoView{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:30;display:none;align-items:center;justify-content:center;cursor:zoom-out}
+#photoView img{max-width:96vw;max-height:94vh}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:40;display:none;gap:12px;align-items:center;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+#toast button{background:#fff;color:#222;border:0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stat{display:flex;flex-direction:column}
+.stat span{font-size:13px;color:var(--soft)}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:8px}
+@media (max-width:700px){
+  main{padding:10px}
+  .split{grid-template-columns:1fr}
+  .lines{grid-template-columns:1fr 1fr}
+  .lines .hd{display:none}
+  .lines .ln-name{grid-column:1/3}
+  .lines .ln-cat{grid-column:1/2}
+  .lines .ln-sum{text-align:left!important}
+  .hide-phone{display:none}
+  nav button{padding:9px 10px;font-size:15px}
+  h1{font-size:18px}
+  th,td{padding:6px 4px}
+}
+@media print{header,button,.btn,.banner{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>🛒 Personal Expenses</h1><span id="status" title="Where your data is saved">…</span></div>
+  <nav id="tabs">
+    <button data-tab="list">Shopping list</button>
+    <button data-tab="spent">Spent</button>
+    <button data-tab="bills">Bills</button>
+    <button data-tab="reports">Reports</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</header>
+<main><div id="banner"></div><div id="view"></div></main>
+<div id="overlay"><div class="sheet" id="sheet"></div></div>
+<div id="photoView"><img alt="Receipt"></div>
+<div id="toast"><span></span><button>Undo</button></div>
+<datalist id="itemNames"></datalist><datalist id="storeNames"></datalist>
+<input type="file" id="pickPhoto" accept="image/*" multiple hidden>
+<input type="file" id="pickCopy" hidden>
+<script>
+'use strict';
+/* ============ Small helpers ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dstr(new Date());
+const thisMonth=()=>today().slice(0,7);
+const money=c=>(c<0?'-':'')+'$'+(Math.abs(c||0)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function parseMoney(s){s=String(s??'').replace(/[$,\s]/g,'');if(s==='')return null;const n=Number(s);return isFinite(n)&&n>=0?Math.round(n*100):NaN}
+const centsToText=c=>c==null?'':(c/100).toFixed(2);
+const monthName=m=>{const[y,mo]=m.split('-');return new Date(+y,+mo-1,1).toLocaleString('en-US',{month:'long',year:'numeric'})};
+const shortMonth=m=>{const[y,mo]=m.split('-');return new Date(+y,+mo-1,1).toLocaleString('en-US',{month:'short',year:'numeric'})};
+function addMonths(m,k){let[y,mo]=m.split('-').map(Number);mo+=k;while(mo>12){mo-=12;y++}while(mo<1){mo+=12;y--}return y+'-'+pad(mo)}
+const daysIn=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo,0).getDate()};
+const niceDate=d=>d?new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}):'';
+const shortDate=d=>d?new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+const key=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+const num=s=>{const n=Number(String(s??'').replace(/,/g,''));return isFinite(n)?n:NaN};
+const lineTotal=l=>Math.round((Number(l.qty)||0)*(l.price||0));
+const tripTotal=t=>(t.lines||[]).reduce((a,l)=>a+lineTotal(l),0);
+
+/* ============ Data ============
+   Every record has an id, a type (t) and the time it was last changed (u).
+   Deleting only marks a record as deleted, so it can be brought back,
+   and copies from another device merge without losing anything (newest change wins). */
+let DB={recs:{}};
+const all=t=>Object.values(DB.recs).filter(r=>r.t===t&&!r.del);
+function put(r){r.u=Math.max(Date.now(),((DB.recs[r.id]||{}).u||0)+1);DB.recs[r.id]=r;scheduleSave()}
+function delRec(id){const r=DB.recs[id];if(r&&!r.del)put({...r,del:true,delAt:Date.now()})}
+function undelRec(id){const r=DB.recs[id];if(r&&r.del){const c={...r};delete c.del;delete c.delAt;put(c)}}
+function mergeRecs(inc){let n=0;if(!inc)return 0;for(const id in inc){const b=inc[id],a=DB.recs[id];if(!b||!b.id||!b.t)continue;if(!a||(b.u||0)>(a.u||0)){DB.recs[id]=b;n++}}return n}
+const DEFAULT_CATS=['Groceries','Household','Gas','Eating out','Bills','Health','Personal','Clothes','Gifts','Other'];
+function S(){return DB.recs.settings||{id:'settings',t:'set',stores:[],cats:DEFAULT_CATS.slice(),budget:0,theme:'light'}}
+function setS(ch){put({...S(),...ch})}
+const cats=()=>{const c=S().cats;return c&&c.length?c:DEFAULT_CATS};
+function storeList(){const s=new Map();for(const x of S().stores||[])if(x.trim())s.set(key(x),x.trim());for(const t of all('trip'))if(t.store&&!t.bill&&!s.has(key(t.store)))s.set(key(t.store),t.store);return[...s.values()].sort((a,b)=>a.localeCompare(b))}
+
+/* ============ Saving ============
+   1) Right away to this browser (localStorage), 2) to the browser database (IndexedDB),
+   3) if a data folder is picked: "Personal Expenses data.json" (written to a side file
+   and swapped in only when complete, so a crash never leaves half a file), plus a copy
+   per day in Backups. */
+let idb=null,dir=null,dirOK=false,saveTimer=null,saving=false,dirty=false,lastSaveErr='';
+const FILE='Personal Expenses data.json';
+const HAS_FOLDER=typeof window.showDirectoryPicker==='function';
+function idbOpen(){return new Promise((res,rej)=>{const q=indexedDB.open('personal-expenses',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv');q.result.createObjectStore('photos')};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function idbGet(store,k){return new Promise((res,rej)=>{if(!idb)return res(undefined);const q=idb.transaction(store).objectStore(store).get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function idbPut(store,k,v){return new Promise((res,rej)=>{if(!idb)return res();const tx=idb.transaction(store,'readwrite',{durability:'strict'});tx.objectStore(store).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}
+function snapshot(){return JSON.stringify({app:'personal-expenses',v:1,saved:new Date().toISOString(),recs:DB.recs})}
+function scheduleSave(){dirty=true;try{localStorage.setItem('pe.data',snapshot())}catch(e){}setStatus();clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,400)}
+async function writeFile(dh,name,data){const fh=await dh.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(data);await w.close()}
+async function readJSONFile(dh,name){let txt;try{const fh=await dh.getFileHandle(name);txt=await(await fh.getFile()).text()}catch(e){return null}try{return JSON.parse(txt)}catch(e){return{broken:true}}}
+let prunedThisRun=false;
+async function saveNow(){
+  if(saving){clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,250);return}
+  saving=true;dirty=false;const json=snapshot();lastSaveErr='';
+  try{await idbPut('kv','data',json)}catch(e){lastSaveErr='browser'}
+  if(dir&&dirOK){
+    try{
+      await writeFile(dir,FILE,json);
+      const bd=await dir.getDirectoryHandle('Backups',{create:true});
+      await writeFile(bd,'Personal Expenses '+today()+'.json',json);
+      if(!prunedThisRun){prunedThisRun=true;pruneBackups(bd)}
+    }catch(e){console.error(e);dirOK=false;lastSaveErr='folder';showBanner()}
+  }
+  saving=false;setStatus();
+}
+async function pruneBackups(bd){try{const names=[];for await(const[n,h]of bd.entries())if(h.kind==='file'&&/^Personal Expenses \d{4}-\d\d-\d\d\.json$/.test(n))names.push(n);names.sort();for(const n of names.slice(0,Math.max(0,names.length-120)))await bd.removeEntry(n)}catch(e){}}
+function setStatus(){const el=$('#status');if(dirty)el.textContent='Saving…';else if(lastSaveErr==='folder')el.textContent='⚠ Not saved to your folder';else if(dirOK)el.textContent='✓ Saved';else if(HAS_FOLDER)el.textContent='✓ Saved in this browser only';else el.textContent='✓ Saved on this phone';}
+window.addEventListener('pagehide',()=>{if(dirty)saveNow()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&dirty)saveNow()});
+
+/* ---- data folder (PC) ---- */
+async function initFolder(){
+  if(!HAS_FOLDER)return;
+  try{dir=await idbGet('kv','dir')}catch(e){dir=null}
+  if(!dir){showBanner();return}
+  try{if(await dir.queryPermission({mode:'readwrite'})==='granted'){await afterConnect();return}}catch(e){}
+  showBanner();
+}
+async function pickFolder(){
+  try{const h=await window.showDirectoryPicker({id:'pe-data',mode:'readwrite',startIn:'documents'});dir=h;await idbPut('kv','dir',h);await afterConnect(true)}
+  catch(e){if(e.name!=='AbortError')alert('That folder could not be used. Please try another one.\n\n('+e.message+')')}
+}
+async function reconnect(){try{if(await dir.requestPermission({mode:'readwrite'})==='granted')await afterConnect()}catch(e){alert('Could not open the folder. Please pick it again.');}}
+async function afterConnect(fresh){
+  dirOK=true;lastSaveErr='';
+  const f=await readJSONFile(dir,FILE);
+  if(f&&f.broken){const bad='Personal Expenses data (could not read '+today()+').json';try{const fh=await dir.getFileHandle(FILE);await writeFile(dir,bad,await(await fh.getFile()).text())}catch(e){}alert('The data file in that folder could not be read. A copy of it was kept as "'+bad+'". Your data in this app is safe and will be saved again now.')}
+  let n=0;if(f&&f.recs)n=mergeRecs(f.recs);
+  n+=await bringInFolderCopies();
+  showBanner();render();await saveNow();syncPhotosToFolder();
+  if(fresh)toast(n?'Folder connected. Brought in '+n+' saved things from it.':'Folder connected. Your data is now saved there too.');
+}
+/* Copies saved by the phone into the data folder (for example through Dropbox) are brought in
+   by themselves, then moved to "Brought in" so they are not read twice. Nothing is deleted. */
+async function bringInFolderCopies(){
+  let n=0,files=[];
+  try{for await(const[name,h]of dir.entries())if(h.kind==='file'&&/^Personal Expenses copy.*\.json$/i.test(name))files.push([name,h])}catch(e){return 0}
+  for(const[name,h]of files){
+    try{const d=JSON.parse(await(await h.getFile()).text());if(d.app!=='personal-expenses'||!d.recs)continue;
+      n+=mergeRecs(d.recs);for(const id in d.photos||{})if(!(await idbGet('photos',id)))await savePhoto(id,dataURLToBlob(d.photos[id]));
+      const done=await dir.getDirectoryHandle('Brought in',{create:true});
+      await writeFile(done,name,await(await h.getFile()).text());await dir.removeEntry(name);
+      toast('Brought in "'+name+'" from your data folder.',6000);
+    }catch(e){console.error(e)}
+  }
+  return n;
+}
+function showBanner(){
+  const b=$('#banner');
+  if(!HAS_FOLDER){
+    const last=Number(localStorage.getItem('pe.lastCopy')||0),days=(Date.now()-last)/864e5;
+    b.innerHTML=all('trip').length>5&&days>14?`<div class="banner"><span class="grow">💾 It's been a while since you saved a copy. A copy keeps your data safe if this phone is lost or reset.</span><button class="main" data-act="saveCopy">Save a copy now</button></div>`:'';return}
+  if(dirOK){b.innerHTML='';return}
+  if(dir)b.innerHTML=`<div class="banner"><span class="grow">📁 Click the button to keep saving to your data folder <b>${esc(dir.name)}</b>. (The browser asks for this each time the app opens. If it offers <b>"Allow on every visit"</b>, choose that.)</span><button class="main" data-act="reconnect">Keep saving to ${esc(dir.name)}</button></div>`;
+  else b.innerHTML=`<div class="banner"><span class="grow">📁 <b>Pick a folder to keep your data safe.</b> Right now it is only kept inside this browser. We suggest making a folder called <b>Personal Expenses</b> in Documents (use "New folder" in the box that opens), then picking it.</span><button class="main" data-act="pickFolder">Pick a folder</button></div>`;
+}
+
+/* ---- receipt photos ---- */
+async function savePhoto(id,blob){await idbPut('photos',id,blob);if(dir&&dirOK){try{const rd=await dir.getDirectoryHandle('Receipts',{create:true});await writeFile(rd,id+'.jpg',blob)}catch(e){}}}
+async function getPhoto(id){let b=await idbGet('photos',id);if(!b&&dir&&dirOK){try{const rd=await dir.getDirectoryHandle('Receipts');b=await(await rd.getFileHandle(id+'.jpg')).getFile();await idbPut('photos',id,b)}catch(e){b=null}}return b||null}
+async function syncPhotosToFolder(){if(!dir||!dirOK)return;try{const rd=await dir.getDirectoryHandle('Receipts',{create:true});for(const t of Object.values(DB.recs))for(const id of t.photos||[]){try{await rd.getFileHandle(id+'.jpg')}catch(e){const b=await idbGet('photos',id);if(b)await writeFile(rd,id+'.jpg',b)}}}catch(e){}}
+async function shrink(file){
+  try{const url=URL.createObjectURL(file);const img=new Image();await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url});
+    let w=img.naturalWidth,h=img.naturalHeight;const m=1600;if(Math.max(w,h)>m){const s=m/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s)}
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+    const out=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));return out||file}catch(e){return file}}
+const urlCache={};
+async function fillPhotos(root){for(const img of(root||document).querySelectorAll('img[data-photo]')){const id=img.dataset.photo;if(!urlCache[id]){const b=await getPhoto(id);if(!b){img.alt='Photo missing';continue}urlCache[id]=URL.createObjectURL(b)}img.src=urlCache[id]}}
+
+/* ============ Item history (prices, most bought) ============ */
+function buildIndex(){
+  const ix={};
+  for(const t of all('trip')){if(t.bill)continue;for(const l of t.lines||[]){const k=key(l.name);if(!k)continue;
+    const e=ix[k]||(ix[k]={k,name:l.name,cat:l.cat,trips:new Set(),qty:0,spent:0,hist:[]});
+    e.trips.add(t.id);e.qty+=Number(l.qty)||0;e.spent+=lineTotal(l);if(l.price!=null)e.hist.push({date:t.date,store:t.store||'',price:l.price,qty:l.qty,u:t.u})}}
+  for(const e of Object.values(ix)){
+    e.hist.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.u||0)-(b.u||0));
+    e.count=e.trips.size;const last=e.hist[e.hist.length-1]||{date:'',store:'',price:null};e.last=last;
+    const perStore={};for(const h of e.hist)if(h.store&&h.price!=null)perStore[key(h.store)]=h;
+    let best=null;for(const h of Object.values(perStore))if(!best||h.price<best.price)best=h;e.cheapest=best;e.storeCount=Object.keys(perStore).length;
+    for(const t of all('trip'))if(e.trips.has(t.id)){for(const l of t.lines)if(key(l.name)===e.k&&t.date===last.date){e.name=l.name;e.cat=l.cat}}
+  }
+  return ix;
+}
+function fillDatalists(ix){
+  const names=new Map();for(const e of Object.values(ix))names.set(e.k,e.name);for(const i of all('item'))if(!names.has(key(i.name)))names.set(key(i.name),i.name);
+  $('#itemNames').innerHTML=[...names.values()].sort().map(n=>`<option value="${esc(n)}">`).join('');
+  $('#storeNames').innerHTML=storeList().map(n=>`<option value="${esc(n)}">`).join('');
+}
+
+/* ============ Screens ============ */
+let TAB=localStorage.getItem('pe.tab')||'list';
+let MONTH=thisMonth(),BILLMONTH=thisMonth(),PRICEITEM='';
+function render(){
+  document.documentElement.dataset.theme=S().theme==='dark'?'dark':'light';
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===TAB));
+  const ix=buildIndex();fillDatalists(ix);
+  const v=$('#view');
+  v.innerHTML=({list:viewList,spent:viewSpent,bills:viewBills,reports:viewReports,settings:viewSettings}[TAB]||viewList)(ix);
+  fillPhotos(v);setStatus();
+}
+function monthPicker(m,act){return`<div class="monthpick"><button data-act="${act}" data-k="-1" title="Month before">◀</button><b>${monthName(m)}</b><button data-act="${act}" data-k="1" title="Month after">▶</button>${m!==thisMonth()?`<button class="small" data-act="${act}" data-k="0">This month</button>`:''}</div>`}
+
+/* ---- Shopping list ---- */
+function viewList(ix){
+  const items=all('item').sort((a,b)=>(a.at||0)-(b.at||0));
+  const ticked=items.filter(i=>i.done).length;
+  const onList=new Set(items.map(i=>key(i.name)));
+  const again=Object.values(ix).filter(e=>!onList.has(e.k)).sort((a,b)=>b.count-a.count||(a.last.date<b.last.date?1:-1)).slice(0,16);
+  return`<div class="card"><h2>Things to buy</h2>
+  <form class="row" data-form="addItem"><input class="grow" id="newName" list="itemNames" placeholder="What do you need? (for example: Milk)" autocomplete="off"><input id="newQty" placeholder="How many" style="width:100px" inputmode="decimal"><button class="main">Add</button></form>
+  <p class="hint">Tick things off as they go in the cart. Then press <b>I bought the ticked items</b> to write down what you paid.</p>
+  <div class="list">${items.length?items.map(i=>{const e=ix[key(i.name)];let info='';
+    if(e&&e.last.price!=null){info=`Last paid ${money(e.last.price)}${e.last.store?' at '+esc(e.last.store):''}`;if(e.cheapest&&e.storeCount>1&&key(e.cheapest.store)!==key(e.last.store))info+=` · <b>Cheapest at ${esc(e.cheapest.store)}: ${money(e.cheapest.price)}</b>`;}
+    return`<div class="it${i.done?' done':''}"><input type="checkbox" data-act="tick" data-id="${i.id}"${i.done?' checked':''} aria-label="Got it"><div class="grow"><span class="nm">${esc(i.name)}</span>${i.qty?` <span class="muted">× ${esc(i.qty)}</span>`:''}<div class="small muted">${info}</div></div><button class="x" data-act="delItem" data-id="${i.id}" title="Take off the list">✕</button></div>`}).join(''):'<p class="muted">Your list is empty. Add something above, or tap one of the things you buy often below.</p>'}</div>
+  ${items.length?`<div class="row" style="margin-top:10px"><button class="main" data-act="boughtTicked"${ticked?'':' disabled'}>🧾 I bought the ticked items (${ticked})</button><button data-act="clearTicked"${ticked?'':' disabled'}>Take ticked items off the list</button></div>`:''}
+  </div>
+  ${again.length?`<div class="card"><h2>Buy again</h2><p class="hint">Things you buy most often. Tap one to put it on the list.</p>${again.map(e=>`<button class="chip" data-act="buyAgain" data-name="${esc(e.name)}">+ ${esc(e.name)}</button>`).join('')}</div>`:''}`;
+}
+
+/* ---- Spent ---- */
+function monthTrips(m){return all('trip').filter(t=>(t.date||'').startsWith(m)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.u||0)-(a.u||0))}
+function billsDue(m){let due=0;for(const r of billRows(m))if(!r.paid)due+=r.amount;return due}
+function budgetBox(m){
+  const spent=monthTrips(m).reduce((a,t)=>a+tripTotal(t),0),b=S().budget||0,due=billsDue(m);
+  if(!b)return`<div class="stats"><div class="stat"><span>Spent in ${monthName(m)}</span><b class="big">${money(spent)}</b></div>${due?`<div class="stat"><span>Bills still to pay</span><b class="big">${money(due)}</b></div>`:''}</div><p class="hint">Tip: set a monthly budget in Settings to see how much is left.</p>`;
+  const left=b-spent,pct=Math.min(100,spent/b*100);
+  return`<div class="stats"><div class="stat"><span>Spent in ${monthName(m)}</span><b class="big">${money(spent)}</b></div><div class="stat"><span>Budget</span><b class="big">${money(b)}</b></div><div class="stat"><span>${left>=0?'Left':'Over budget by'}</span><b class="big" style="color:var(${left>=0?'--ok':'--warn'})">${money(Math.abs(left))}</b></div>${due?`<div class="stat"><span>Left after bills still due (${money(due)})</span><b class="big" style="color:var(${left-due>=0?'--ok':'--warn'})">${money(left-due)}</b></div>`:''}</div><div class="bar${left<0?' over':''}"><i style="width:${pct}%"></i></div>`;
+}
+function viewSpent(){
+  const trips=monthTrips(MONTH);
+  return`${monthPicker(MONTH,'month')}<div class="card">${budgetBox(MONTH)}</div>
+  <div class="card"><div class="row"><h2 class="grow">What you spent</h2><button class="main" data-act="newTrip">+ Add spending</button></div>
+  <p class="hint">One line per shopping trip or payment. Click a line to see or change it.</p>
+  ${trips.length?`<table><tr><th>Date</th><th>Store</th><th class="hide-phone">Items</th><th class="num">Total</th></tr>${trips.map(t=>`<tr class="click" data-act="openTrip" data-id="${t.id}"><td>${shortDate(t.date)}</td><td>${esc(t.store||'—')}${t.bill?' <span class="tag soft">Bill</span>':''}${(t.photos||[]).length?' 📷':''}</td><td class="hide-phone muted small">${esc((t.lines||[]).map(l=>l.name).filter(Boolean).slice(0,4).join(', '))}${(t.lines||[]).length>4?'…':''}</td><td class="num"><b>${money(tripTotal(t))}</b></td></tr>`).join('')}</table>`:'<p class="muted">Nothing written down for this month yet.</p>'}</div>`;
+}
+
+/* ---- Spending editor ---- */
+let ED=null;
+function openEditor(trip,extra){
+  $('#sheet').innerHTML='';
+  const t=trip||{date:today(),store:'',lines:[],note:'',photos:[]};
+  ED={id:trip?trip.id:null,date:t.date,store:t.store||'',note:t.note||'',photos:(t.photos||[]).slice(),bill:t.bill||null,month:t.month||null,
+      lines:(t.lines||[]).map(l=>({name:l.name||'',qty:String(l.qty??1),price:centsToText(l.price),cat:l.cat||''})),...(extra||{})};
+  if(!ED.lines.length)ED.lines.push({name:'',qty:'1',price:'',cat:''});
+  drawEditor();$('#overlay').classList.add('on');
+  setTimeout(()=>{const f=ED&&!ED.id?$('#eStore'):null;if(f)f.focus()},50);
+}
+function edTotal(){let t=0,bad=false;for(const l of ED.lines){const p=parseMoney(l.price),q=l.qty===''?1:num(l.qty);if(Number.isNaN(p)||Number.isNaN(q))bad=true;else if(p!=null)t+=Math.round(q*p)}return{t,bad}}
+function syncED(){if(!ED)return;const d=$('#eDate'),s=$('#eStore'),n=$('#eNote');if(d)ED.date=d.value;if(s)ED.store=s.value;if(n)ED.note=n.value}
+function drawEditor(){
+  syncED();
+  const cs=cats();const tot=edTotal();
+  $('#sheet').innerHTML=`<h2>${ED.id?'Change spending':'Add spending'}${ED.bill?' <span class="tag soft">Bill</span>':''}</h2>
+  <div class="row" style="margin-bottom:12px"><label class="field">Date<input type="date" id="eDate" value="${esc(ED.date)}"></label><label class="field grow">Store (or who you paid)<input id="eStore" list="storeNames" value="${esc(ED.store)}" placeholder="For example: Joeten" autocomplete="off"></label></div>
+  <div class="lines"><div class="hd">Item</div><div class="hd">How many</div><div class="hd">Price each</div><div class="hd">Category</div><div class="hd" style="text-align:right">Line total</div><div></div>
+  ${ED.lines.map((l,i)=>{const p=parseMoney(l.price),q=l.qty===''?1:num(l.qty);const lt=(p==null||Number.isNaN(p)||Number.isNaN(q))?'':money(Math.round(q*p));
+    return`<input class="ln-name" data-ln="${i}" data-f="name" list="itemNames" value="${esc(l.name)}" placeholder="Item" autocomplete="off"><input data-ln="${i}" data-f="qty" value="${esc(l.qty)}" inputmode="decimal" placeholder="1" title="How many"><input data-ln="${i}" data-f="price" value="${esc(l.price)}" inputmode="decimal" placeholder="0.00" title="Price each"${Number.isNaN(p)?' style="border-color:var(--warn)"':''}><select class="ln-cat" data-ln="${i}" data-f="cat"><option value="">Category…</option>${cs.concat(l.cat&&!cs.includes(l.cat)?[l.cat]:[]).map(c=>`<option${c===l.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><div class="ln-sum" style="text-align:right" data-sum="${i}">${lt}</div><button class="x" data-act="eDelLine" data-i="${i}" title="Remove this line">✕</button>`}).join('')}
+  </div>
+  <div class="row" style="margin:10px 0"><button data-act="eAddLine">+ Add a line</button><span class="right">Total: <b class="big" id="eTotal">${money(tot.t)}</b></span></div>
+  <p class="hint" id="eWarn" style="color:var(--warn)">${tot.bad?'Some prices or amounts are not numbers. Please check the red boxes.':''}</p>
+  <label class="field" style="margin-bottom:12px">Note (if you want)<input id="eNote" value="${esc(ED.note)}"></label>
+  <div class="field" style="margin-bottom:14px">Receipt photos<div class="thumbs">${ED.photos.map(p=>`<div class="thumb" data-act="viewPhoto" data-id="${p}"><img data-photo="${p}" alt="Receipt"><button data-act="eDelPhoto" data-id="${p}" title="Remove this photo">✕</button></div>`).join('')}<button data-act="addPhoto" style="height:84px">📷 Add receipt photo</button></div></div>
+  <div class="row"><button class="main" data-act="eSave">Save</button><button data-act="eCancel">Cancel</button>${ED.id?'<button class="danger right" data-act="eDelete">Delete this spending</button>':''}</div>`;
+  fillPhotos($('#sheet'));
+}
+function edInput(el){
+  const i=+el.dataset.ln,f=el.dataset.f;ED.lines[i][f]=el.value;
+  if(f==='name'&&el.type!=='select-one'){}
+  const l=ED.lines[i],p=parseMoney(l.price),q=l.qty===''?1:num(l.qty);
+  const s=document.querySelector(`[data-sum="${i}"]`);if(s)s.textContent=(p==null||Number.isNaN(p)||Number.isNaN(q))?'':money(Math.round(q*p));
+  if(f==='price')el.style.borderColor=Number.isNaN(p)?'var(--warn)':'';
+  const tot=edTotal();$('#eTotal').textContent=money(tot.t);$('#eWarn').textContent=tot.bad?'Some prices or amounts are not numbers. Please check the red boxes.':'';
+}
+function edNameChanged(el){ // fill in category and last price for things bought before
+  const i=+el.dataset.ln,l=ED.lines[i],e=buildIndex()[key(l.name)];if(!e)return;
+  const store=key($('#eStore').value);let h=null;for(const x of e.hist)if(key(x.store)===store)h=x;h=h||e.last;
+  let changed=false;if(!l.cat&&e.cat){l.cat=e.cat;changed=true}if(!l.price&&h&&h.price!=null){l.price=centsToText(h.price);changed=true}
+  if(changed)drawEditor();
+}
+function edSave(){
+  ED.date=$('#eDate').value||today();ED.store=$('#eStore').value.trim();ED.note=$('#eNote').value.trim();
+  const lines=[];
+  for(const l of ED.lines){const p=parseMoney(l.price),q=l.qty===''?1:num(l.qty);
+    if(!l.name.trim()&&p==null)continue;
+    if(Number.isNaN(p)||Number.isNaN(q)){alert('Some prices or amounts are not numbers. Please check the red boxes.');return}
+    lines.push({name:l.name.trim()||ED.store||'Purchase',qty:q,price:p,cat:l.cat||''})}
+  if(!lines.length){alert('Please type at least one item or price.');return}
+  const old=ED.id?DB.recs[ED.id]:null;
+  const rec={...(old||{}),id:ED.id||'trip-'+uid(),t:'trip',date:ED.date,store:ED.store,lines,note:ED.note,photos:ED.photos};
+  if(ED.bill){rec.bill=ED.bill;rec.month=ED.month}
+  put(rec);
+  if(ED.bill){const pid='pay:'+ED.bill+':'+ED.month,p=DB.recs[pid];if(p&&p.paid)put({...p,amount:tripTotal(rec),date:rec.date})}
+  if(ED.fromItems)for(const id of ED.fromItems)delRec(id);
+  closeEditor();if(ED_after)ED_after();render();toast(ED.fromItems?'Saved. The ticked items were taken off your list.':'Saved.');ED=null;
+}
+let ED_after=null;
+function closeEditor(){$('#overlay').classList.remove('on');ED_after=null}
+
+/* ---- Bills ---- */
+function billRows(m){
+  const rows=[];
+  for(const b of Object.values(DB.recs)){if(b.t!=='bill')continue;
+    const p=DB.recs['pay:'+b.id+':'+m];const has=p&&!p.del&&p.paid;
+    if(!has&&(b.del||b.stopped||(b.from&&b.from>m)))continue;
+    const day=Math.min(b.day||1,daysIn(m));
+    rows.push({b,p,paid:!!has,amount:has?p.amount:(p&&p.amtSet!=null?p.amtSet:b.amount)||0,due:m+'-'+pad(day)})}
+  return rows.sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:a.b.name.localeCompare(b.b.name));
+}
+function dueTag(r,m){
+  if(r.paid)return`<span class="tag ok">Paid ${shortDate(r.p.date)}</span>`;
+  const t=today();if(m<thisMonth())return'<span class="tag warn">Not paid</span>';
+  if(m>thisMonth())return`<span class="tag soft">Due ${shortDate(r.due)}</span>`;
+  const d=Math.round((new Date(r.due+'T12:00')-new Date(t+'T12:00'))/864e5);
+  if(d<0)return`<span class="tag warn">Late by ${-d} day${d===-1?'':'s'}</span>`;if(d===0)return'<span class="tag amber">Due today</span>';
+  return`<span class="tag ${d<=5?'amber':'soft'}">Due in ${d} day${d===1?'':'s'}</span>`;
+}
+function setPaid(billId,m,paid,amount){
+  const b=DB.recs[billId],pid='pay:'+billId+':'+m,p=DB.recs[pid]?{...DB.recs[pid]}:{id:pid,t:'pay',bill:billId,month:m};
+  delete p.del;
+  if(paid){
+    const date=m===thisMonth()?today():m+'-'+pad(Math.min(b.day||1,daysIn(m)));
+    const tid=p.trip||'trip-'+uid(),old=DB.recs[tid];
+    const trip={...(old||{}),id:tid,t:'trip',date,store:b.name,lines:[{name:b.name,qty:1,price:amount,cat:b.cat||'Bills'}],note:(old&&old.note)||'',photos:(old&&old.photos)||[],bill:billId,month:m};delete trip.del;delete trip.delAt;
+    put(trip);Object.assign(p,{paid:true,date,amount,trip:tid});
+  }else{if(p.trip)delRec(p.trip);p.paid=false;p.amtSet=amount}
+  put(p);
+}
+function viewBills(){
+  const m=BILLMONTH,rows=billRows(m);let total=0,paid=0;for(const r of rows){total+=r.amount;if(r.paid)paid+=r.amount}
+  const bills=Object.values(DB.recs).filter(b=>b.t==='bill'&&!b.del).sort((a,b)=>(a.day||0)-(b.day||0));
+  return`${monthPicker(m,'billMonth')}
+  <div class="card"><div class="stats"><div class="stat"><span>Bills this month</span><b class="big">${money(total)}</b></div><div class="stat"><span>Already paid</span><b class="big" style="color:var(--ok)">${money(paid)}</b></div><div class="stat"><span>Still to pay</span><b class="big" style="color:var(${total-paid?'--warn':'--ok'})">${money(total-paid)}</b></div></div>
+  <p class="hint">Tick <b>Already paid</b> when a bill is paid. It is then added to what you spent this month. If the amount was different this month, change it before ticking.</p>
+  ${rows.length?`<table><tr><th>Already paid</th><th>Bill</th><th>Amount</th><th>Status</th><th></th></tr>${rows.map(r=>`<tr><td><input type="checkbox" data-act="payTick" data-id="${r.b.id}"${r.paid?' checked':''} aria-label="Already paid"></td><td><b>${esc(r.b.name)}</b><div class="small muted">${esc(r.b.cat||'Bills')}</div></td><td><input data-billamt="${r.b.id}" value="${centsToText(r.amount)}" inputmode="decimal" style="width:100px"${r.paid?' disabled':''}></td><td>${dueTag(r,m)}</td><td>${r.paid&&r.p.trip?`<button class="small" data-act="openTrip" data-id="${r.p.trip}" title="Add a receipt photo or a note">📷 Receipt</button>`:''}</td></tr>`).join('')}</table>`:'<p class="muted">No bills yet. Add your monthly bills below.</p>'}</div>
+  <div class="card"><h2>Your monthly bills</h2><p class="hint">Bills that come every month, like rent, power or the phone. They show up on this page each month by themselves.</p>
+  ${bills.length?`<table><tr><th>Bill</th><th>Usual amount</th><th>Due on day</th><th class="hide-phone">Category</th><th></th></tr>${bills.map(b=>`<tr${b.stopped?' class="muted"':''}><td>${esc(b.name)}${b.stopped?' <span class="tag soft">Stopped</span>':''}</td><td>${money(b.amount)}</td><td>${b.day}</td><td class="hide-phone">${esc(b.cat||'Bills')}</td><td class="num"><button class="small" data-act="editBill" data-id="${b.id}">Change</button></td></tr>`).join('')}</table>`:''}
+  <div style="margin-top:10px"><button class="main" data-act="newBill">+ Add a bill</button></div></div>`;
+}
+function openBill(b){
+  const nb=!b;b=b||{name:'',amount:0,day:1,cat:'Bills'};
+  $('#sheet').innerHTML=`<h2>${nb?'Add a bill':'Change bill'}</h2>
+  <div class="row" style="margin-bottom:12px"><label class="field grow">Name<input id="bName" value="${esc(b.name)}" placeholder="For example: Power bill"></label><label class="field">Usual amount<input id="bAmt" value="${nb?'':centsToText(b.amount)}" inputmode="decimal" placeholder="0.00" style="width:120px"></label><label class="field">Due on day (1–31)<input id="bDay" value="${b.day}" inputmode="numeric" style="width:90px"></label><label class="field">Category<select id="bCat">${cats().map(c=>`<option${c===b.cat?' selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
+  ${nb?'':`<label class="row" style="margin-bottom:12px"><input type="checkbox" id="bStop"${b.stopped?' checked':''}> Stopped (I don't pay this bill any more). Months already paid are kept.</label>`}
+  <div class="row"><button class="main" data-act="bSave" data-id="${nb?'':b.id}">Save</button><button data-act="eCancel">Cancel</button>${nb?'':`<button class="danger right" data-act="bDelete" data-id="${b.id}">Delete this bill</button>`}</div>`;
+  $('#overlay').classList.add('on');setTimeout(()=>$('#bName').focus(),50);
+}
+function saveBill(id){
+  const name=$('#bName').value.trim(),amt=parseMoney($('#bAmt').value),day=parseInt($('#bDay').value,10);
+  if(!name){alert('Please type a name for the bill.');return}
+  if(amt==null||Number.isNaN(amt)){alert('Please type the usual amount, for example 85.00');return}
+  if(!(day>=1&&day<=31)){alert('The due day must be a number from 1 to 31.');return}
+  const old=id?DB.recs[id]:null;
+  put({...(old||{}),id:id||'bill-'+uid(),t:'bill',name,amount:amt,day,cat:$('#bCat').value,stopped:!!($('#bStop')&&$('#bStop').checked),from:old?old.from:BILLMONTH<thisMonth()?BILLMONTH:thisMonth()});
+  closeEditor();render();toast('Bill saved.');
+}
+
+/* ---- Reports ---- */
+function monthTotals(n){const out=[];let m=thisMonth();for(let i=0;i<n;i++){out.push({m,total:monthTrips(m).reduce((a,t)=>a+tripTotal(t),0)});m=addMonths(m,-1)}return out}
+function groupBars(rows){const max=Math.max(1,...rows.map(r=>r[1]));return`<table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td style="width:45%"><div class="bar"><i style="width:${r[1]/max*100}%"></i></div></td><td class="num"><b>${money(r[1])}</b></td></tr>`).join('')}</table>`}
+function spark(hist){if(hist.length<2)return'';const w=260,h=60,ps=hist.map(x=>x.price);const mn=Math.min(...ps),mx=Math.max(...ps),r=mx-mn||1;
+  const pts=ps.map((p,i)=>`${(i/(ps.length-1)*(w-10)+5).toFixed(1)},${(h-5-(p-mn)/r*(h-10)).toFixed(1)}`).join(' ');
+  return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;margin:6px 0"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${ps.map((p,i)=>`<circle cx="${(i/(ps.length-1)*(w-10)+5).toFixed(1)}" cy="${(h-5-(p-mn)/r*(h-10)).toFixed(1)}" r="3" fill="var(--accent)"/>`).join('')}</svg>`}
+function viewReports(ix){
+  const m=MONTH,b=S().budget||0;
+  const mt=monthTotals(12);const maxM=Math.max(1,b,...mt.map(x=>x.total));
+  const byCat={},byStore={};for(const t of monthTrips(m)){byStore[t.store||'(no store)']=(byStore[t.store||'(no store)']||0)+tripTotal(t);for(const l of t.lines)byCat[l.cat||'Other']=(byCat[l.cat||'Other']||0)+lineTotal(l)}
+  const sorted=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
+  const items=Object.values(ix).sort((a,b)=>b.count-a.count||b.spent-a.spent);
+  const priced=Object.values(ix).filter(e=>e.hist.length).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!PRICEITEM||!ix[PRICEITEM]||!ix[PRICEITEM].hist.length)PRICEITEM=(items.find(e=>e.hist.length>1)||priced[0]||{}).k||'';
+  const pe=ix[PRICEITEM];
+  return`<div class="card row"><span class="grow">Save everything to an Excel file: every purchase, monthly totals, bills and most bought items.</span><button class="main" data-act="excel">📊 Save to Excel</button></div>
+  <div class="card"><h2>Monthly totals</h2><p class="hint">What you spent each month (bills included)${b?', next to your budget of '+money(b):''}.</p>
+  <table><tr><th>Month</th><th></th><th class="num">Spent</th>${b?'<th class="num">Left / over</th>':''}</tr>${mt.map(x=>`<tr class="click" data-act="goMonth" data-m="${x.m}"><td>${shortMonth(x.m)}</td><td style="width:40%"><div class="bar${b&&x.total>b?' over':''}"><i style="width:${x.total/maxM*100}%"></i></div></td><td class="num"><b>${money(x.total)}</b></td>${b?`<td class="num ${x.total>b?'up':'down'}">${x.total>b?'Over '+money(x.total-b):money(b-x.total)+' left'}</td>`:''}</tr>`).join('')}</table></div>
+  ${monthPicker(m,'month')}
+  <div class="split"><div class="card"><h2>By category</h2>${Object.keys(byCat).length?groupBars(sorted(byCat)):'<p class="muted">Nothing this month.</p>'}</div>
+  <div class="card"><h2>By store</h2>${Object.keys(byStore).length?groupBars(sorted(byStore)):'<p class="muted">Nothing this month.</p>'}</div></div>
+  <div class="card"><h2>What you buy most often</h2><p class="hint">All the time you have used the app. Bills are left out.</p>
+  ${items.length?`<table><tr><th>Item</th><th class="num">Times bought</th><th class="num hide-phone">How many in all</th><th class="num">Spent in all</th><th class="num">Last price</th></tr>${items.slice(0,25).map(e=>`<tr class="click" data-act="priceOf" data-k="${esc(e.k)}"><td>${esc(e.name)}</td><td class="num">${e.count}</td><td class="num hide-phone">${+e.qty.toFixed(2)}</td><td class="num">${money(e.spent)}</td><td class="num">${e.last.price==null?"—":money(e.last.price)}</td></tr>`).join('')}</table>`:'<p class="muted">Nothing yet. Add some spending first.</p>'}</div>
+  <div class="card" id="priceCard"><h2>Price history</h2><p class="hint">Pick an item to see what you paid for it each time. Red means the price went up, green means it went down.</p>
+  ${priced.length?`<select data-act="priceSel">${priced.map(e=>`<option value="${esc(e.k)}"${e.k===PRICEITEM?' selected':''}>${esc(e.name)} (${e.hist.length})</option>`).join('')}</select>
+  ${pe?spark(pe.hist)+`<table><tr><th>Date</th><th>Store</th><th class="num">Price each</th><th class="num">Change</th></tr>${pe.hist.map((h,i)=>{const prev=i?pe.hist[i-1].price:null,d=prev==null?0:h.price-prev;return`<tr><td>${shortDate(h.date)} ${h.date.slice(0,4)}</td><td>${esc(h.store||'—')}</td><td class="num">${money(h.price)}</td><td class="num">${prev==null||!d?'<span class="muted">—</span>':d>0?`<span class="up">▲ ${money(d)}</span>`:`<span class="down">▼ ${money(-d)}</span>`}</td></tr>`}).reverse().join('')}</table>${pe.cheapest&&pe.storeCount>1?`<p>Cheapest last time: <b>${esc(pe.cheapest.store)}</b> at ${money(pe.cheapest.price)}.</p>`:''}`:''}`:'<p class="muted">Nothing yet.</p>'}</div>`;
+}
+
+/* ---- Settings ---- */
+function viewSettings(){
+  const s=S();
+  const deleted=Object.values(DB.recs).filter(r=>r.del&&(r.t==='trip'||r.t==='bill'||r.t==='item')&&Date.now()-(r.delAt||0)<60*864e5).sort((a,b)=>(b.delAt||0)-(a.delAt||0)).slice(0,30);
+  const folder=HAS_FOLDER?`<div class="card"><h2>Where your data is saved</h2>
+    ${dir?`<p>Data folder: <b>${esc(dir.name)}</b> ${dirOK?'<span class="tag ok">Saving here</span>':'<span class="tag warn">Not connected</span>'}</p>`:'<p><span class="tag warn">No folder picked yet</span> Your data is only kept inside this browser.</p>'}
+    <p class="hint">Every change is saved in the folder right away, in <b>${FILE}</b>. A copy is kept for each day in its <b>Backups</b> folder (the last 120 days), and receipt photos go in <b>Receipts</b>. If the browser ever loses its data, pick the same folder again and everything comes back.</p>
+    <div class="row">${dir&&!dirOK?'<button class="main" data-act="reconnect">Keep saving to this folder</button>':''}<button data-act="pickFolder">${dir?'Pick a different folder':'Pick a folder'}</button></div></div>`
+   :`<div class="card"><h2>Where your data is saved</h2><p class="hint">On this device your data is kept inside the browser. Save a copy now and then (below), so nothing is lost if the phone is reset.</p></div>`;
+  return folder+`
+  <div class="card"><h2>Move your data to the phone or PC</h2>
+  <p class="hint"><b>Save a copy</b> makes one file with everything (photos too). On the other device, press <b>Bring in a copy</b> and pick that file. Nothing is deleted when you bring in a copy: the two are put together, and where the same thing was changed on both, the newest change is kept. You can also bring in a file from the Backups folder.</p>
+  <p class="hint"><b>With Dropbox:</b> keep your data folder inside Dropbox. On the phone, save the copy into that same folder in Dropbox. The next time the app opens on the PC, it brings the copy in by itself and moves the file to "Brought in".</p>
+  ${HAS_FOLDER?'':`<p class="hint"><b>On the phone with Dropbox:</b> to get everything from the PC, press <b>Bring in a copy</b>, choose Dropbox, open your Personal Expenses folder and pick <b>${FILE}</b>. To send the phone's changes to the PC, press <b>Save a copy</b>, choose <b>Add to Dropbox</b> and put it in the same folder.</p>`}
+  <div class="row"><button class="main" data-act="saveCopy">💾 Save a copy</button><button data-act="bringIn">📥 Bring in a copy</button></div></div>
+  <div class="card"><h2>Monthly budget</h2><p class="hint">How much you want to spend each month, bills included. Leave it empty for no budget.</p>
+  <div class="row"><input id="sBudget" value="${s.budget?centsToText(s.budget):''}" inputmode="decimal" placeholder="0.00" style="width:140px"><button data-act="saveBudget">Save budget</button></div></div>
+  <div class="split"><div class="card"><h2>Stores</h2><p class="hint">One per line. Stores you type when adding spending are remembered by themselves too.</p><textarea id="sStores" rows="7" style="width:100%">${esc((s.stores||[]).join('\n'))}</textarea><button data-act="saveStores" style="margin-top:6px">Save stores</button></div>
+  <div class="card"><h2>Categories</h2><p class="hint">One per line. These are the choices for each item.</p><textarea id="sCats" rows="7" style="width:100%">${esc(cats().join('\n'))}</textarea><button data-act="saveCats" style="margin-top:6px">Save categories</button></div></div>
+  <div class="card"><h2>Look</h2><div class="row"><button data-act="theme" data-v="light"${s.theme!=='dark'?' class="main"':''}>☀ Light</button><button data-act="theme" data-v="dark"${s.theme==='dark'?' class="main"':''}>🌙 Dark</button></div></div>
+  <div class="card"><h2>Recently deleted</h2><p class="hint">Things deleted in the last 60 days. Press <b>Bring back</b> to undo.</p>
+  ${deleted.length?`<table>${deleted.map(r=>`<tr><td>${r.t==='trip'?'Spending':r.t==='bill'?'Bill':'List item'}</td><td>${esc(r.t==='trip'?(shortDate(r.date)+' · '+(r.store||'')+' · '+money(tripTotal(r))):r.name)}</td><td class="num"><button class="small" data-act="undel" data-id="${r.id}">Bring back</button></td></tr>`).join('')}</table>`:'<p class="muted">Nothing deleted lately.</p>'}</div>`;
+}
+
+/* ============ Copies (move between devices) ============ */
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+const blobToDataURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+function dataURLToBlob(u){const[h,d]=u.split(',');const bin=atob(d),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/data:([^;]+)/)||[])[1]||'image/jpeg'})}
+async function saveCopy(){
+  const photos={};for(const r of Object.values(DB.recs))if(!r.del)for(const id of r.photos||[]){const b=await getPhoto(id);if(b)photos[id]=await blobToDataURL(b)}
+  const json=JSON.stringify({app:'personal-expenses',v:1,kind:'copy',saved:new Date().toISOString(),recs:DB.recs,photos});
+  const name='Personal Expenses copy '+(HAS_FOLDER?'':'phone ')+today()+'.json';
+  const file=new File([json],name,{type:'application/json'});
+  if(!HAS_FOLDER&&navigator.canShare&&navigator.canShare({files:[file]})){
+    // Phone: opens the share list, so the copy can go straight to Dropbox
+    try{await navigator.share({files:[file],title:name})}catch(e){if(e.name==='AbortError')return;download(file,name)}
+    localStorage.setItem('pe.lastCopy',String(Date.now()));showBanner();
+    toast('Copy made. In Dropbox, put it in your Personal Expenses folder.',6000);return}
+  download(file,name);
+  localStorage.setItem('pe.lastCopy',String(Date.now()));showBanner();
+  toast('Copy saved to your Downloads folder. Keep it somewhere safe.',5000);
+}
+async function bringIn(file){
+  let d;try{d=JSON.parse(await file.text())}catch(e){alert('That file could not be read. Please pick a "Personal Expenses copy" file.');return}
+  if(!d||d.app!=='personal-expenses'||!d.recs){alert('That is not a Personal Expenses file. Please pick a "Personal Expenses copy" file.');return}
+  const n=mergeRecs(d.recs);let ph=0;
+  for(const id in d.photos||{}){if(!(await idbGet('photos',id))){await savePhoto(id,dataURLToBlob(d.photos[id]));ph++}}
+  if(n)scheduleSave();render();
+  alert(n||ph?`Done. ${n} new or newer thing${n===1?'':'s'} brought in${ph?', and '+ph+' receipt photo'+(ph===1?'':'s'):''}.`:'Done. Everything in that file was already here.');
+}
+
+/* ============ Excel ============ */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(a){let c=0xFFFFFFFF;for(let i=0;i<a.length;i++)c=CRC[(c^a[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){const enc=new TextEncoder(),parts=[],central=[];let off=0;
+  for(const[name,str]of files){const nb=enc.encode(name),data=enc.encode(str),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,33,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);
+    parts.push(new Uint8Array(h.buffer),nb,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,33,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+data.length}
+  const cs=central.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function xlsx(sheets){
+  const x=s=>esc(String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''));
+  const col=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+  const files=[];
+  sheets.forEach((sh,si)=>{
+    const rows=sh.rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{const ref=col(ci)+(ri+1);if(v==null||v==='')return'';
+      if(typeof v==='number')return`<c r="${ref}"${(sh.money||[]).includes(ci)&&ri>0?' s="2"':''}><v>${v}</v></c>`;
+      return`<c r="${ref}" t="inlineStr"${ri===0?' s="1"':''}><is><t xml:space="preserve">${x(v)}</t></is></c>`}).join('')+'</row>').join('');
+    const cols=(sh.widths||[]).map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
+    files.push([`xl/worksheets/sheet${si+1}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols?'<cols>'+cols+'</cols>':''}<sheetData>${rows}</sheetData></worksheet>`])});
+  files.unshift(['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${x(s.name.replace(/[\[\]:*?\/\\]/g,'').slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']);
+  return zip(files);
+}
+function excelSheets(){
+  const d=c=>Math.round(c)/100;
+  const trips=all('trip').sort((a,b)=>a.date<b.date?-1:1);
+  const spend=[['Date','Store','Item','Category','How many','Price each','Line total','Note','Bill','Receipt photos']];
+  for(const t of trips)for(const l of t.lines)spend.push([t.date,t.store||'',l.name,l.cat||'',Number(l.qty)||0,l.price==null?'':d(l.price),d(lineTotal(l)),t.note||'',t.bill?'Yes':'',(t.photos||[]).length||'']);
+  const months=new Set(trips.map(t=>t.date.slice(0,7)));const b=S().budget||0;
+  const mt=[['Month','Spent','Budget','Left (minus = over)']];for(const m of[...months].sort())mt.push([monthName(m),d(monthTrips(m).reduce((a,t)=>a+tripTotal(t),0)),b?d(b):'',b?d(b-monthTrips(m).reduce((a,t)=>a+tripTotal(t),0)):'']);
+  const bills=[['Month','Bill','Amount','Paid?','Paid on']];const bm=new Set([thisMonth()]);for(const p of all('pay'))bm.add(p.month);
+  for(const m of[...bm].sort())for(const r of billRows(m))bills.push([monthName(m),r.b.name,d(r.amount),r.paid?'Yes':'No',r.paid?r.p.date:'']);
+  const ix=buildIndex();const most=[['Item','Times bought','How many in all','Spent in all','Last price','Last store','Cheapest store','Cheapest price']];
+  for(const e of Object.values(ix).sort((a,b)=>b.count-a.count))most.push([e.name,e.count,+e.qty.toFixed(2),d(e.spent),e.last.price==null?'':d(e.last.price),e.last.store,e.cheapest?e.cheapest.store:'',e.cheapest?d(e.cheapest.price):'']);
+  return[{name:'Spending',rows:spend,money:[5,6],widths:[12,20,26,14,10,12,12,24,6,8]},{name:'Monthly totals',rows:mt,money:[1,2,3],widths:[18,14,14,18]},{name:'Bills',rows:bills,money:[2],widths:[18,24,12,8,12]},{name:'Most bought',rows:most,money:[3,4,7],widths:[26,12,14,12,12,20,20,14]}];
+}
+async function saveExcel(){
+  const blob=xlsx(excelSheets()),name='Personal Expenses '+today()+'.xlsx';
+  if(dir&&dirOK){try{const ed=await dir.getDirectoryHandle('Excel',{create:true});await writeFile(ed,name,blob);toast('Saved as "'+name+'" in the Excel folder inside '+dir.name+'.',6000);return}catch(e){}}
+  download(blob,name);toast('Saved "'+name+'" to your Downloads folder.',6000);
+}
+
+/* ============ Toast and photo viewer ============ */
+let toastTimer=null,toastUndo=null;
+function toast(msg,ms,undo){const t=$('#toast');t.querySelector('span').textContent=msg;toastUndo=undo||null;t.querySelector('button').style.display=undo?'':'none';t.style.display='flex';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.style.display='none';toastUndo=null},ms||(undo?7000:3000))}
+$('#toast button').onclick=()=>{if(toastUndo)toastUndo();$('#toast').style.display='none';toastUndo=null;render()};
+$('#photoView').onclick=()=>{$('#photoView').style.display='none'};
+
+/* ============ Clicks and typing ============ */
+document.addEventListener('click',async ev=>{
+  const tb=ev.target.closest('#tabs button');if(tb){TAB=tb.dataset.tab;localStorage.setItem('pe.tab',TAB);render();window.scrollTo(0,0);return}
+  if(ev.target.id==='status'){TAB='settings';render();return}
+  if(ev.target===$('#overlay')){return}
+  const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
+  switch(a){
+    case'tick':{const r=DB.recs[id];put({...r,done:el.checked});render();break}
+    case'delItem':{const r=DB.recs[id];delRec(id);render();toast('"'+r.name+'" taken off the list.',0,()=>undelRec(id));break}
+    case'clearTicked':{const ids=all('item').filter(i=>i.done).map(i=>i.id);ids.forEach(delRec);render();toast(ids.length+' ticked item'+(ids.length===1?'':'s')+' taken off the list.',0,()=>ids.forEach(undelRec));break}
+    case'buyAgain':addItem(el.dataset.name,'');break;
+    case'boughtTicked':{const ix=buildIndex();const tk=all('item').filter(i=>i.done);
+      openEditor(null,{fromItems:tk.map(i=>i.id),lines:tk.map(i=>{const e=ix[key(i.name)];const q=num(i.qty);return{name:i.name,qty:i.qty&&!Number.isNaN(q)?String(q):'1',price:e?centsToText(e.last.price):'',cat:e?e.cat||'':''}})});break}
+    case'month':{const k=+el.dataset.k;MONTH=k?addMonths(MONTH,k):thisMonth();render();break}
+    case'billMonth':{const k=+el.dataset.k;BILLMONTH=k?addMonths(BILLMONTH,k):thisMonth();render();break}
+    case'goMonth':MONTH=el.dataset.m;TAB='spent';render();break;
+    case'newTrip':openEditor(null,MONTH!==thisMonth()?{date:MONTH+'-01'}:null);break;
+    case'openTrip':{const t=DB.recs[id];if(t)openEditor(t);break}
+    case'eAddLine':ED.lines.push({name:'',qty:'1',price:'',cat:''});drawEditor();{const ins=document.querySelectorAll('.ln-name');ins[ins.length-1].focus()}break;
+    case'eDelLine':ED.lines.splice(+el.dataset.i,1);if(!ED.lines.length)ED.lines.push({name:'',qty:'1',price:'',cat:''});drawEditor();break;
+    case'eSave':edSave();break;
+    case'eCancel':closeEditor();ED=null;break;
+    case'eDelete':{const t=DB.recs[ED.id];delRec(ED.id);if(t.bill){const pid='pay:'+t.bill+':'+t.month,p=DB.recs[pid];if(p&&p.paid)put({...p,paid:false,amtSet:p.amount})}closeEditor();ED=null;render();
+      toast('Spending deleted.',0,()=>{undelRec(t.id);if(t.bill){const pid='pay:'+t.bill+':'+t.month,p=DB.recs[pid];if(p)put({...p,paid:true})}});break}
+    case'addPhoto':$('#pickPhoto').value='';$('#pickPhoto').click();break;
+    case'eDelPhoto':ev.stopPropagation();ED.photos=ED.photos.filter(p=>p!==id);drawEditor();break;
+    case'viewPhoto':{const img=$('#photoView img');img.removeAttribute('src');$('#photoView').style.display='flex';const b=await getPhoto(id);if(b){urlCache[id]=urlCache[id]||URL.createObjectURL(b);img.src=urlCache[id]}break}
+    case'payTick':{const m=BILLMONTH,inp=document.querySelector(`[data-billamt="${id}"]`);const amt=parseMoney(inp?inp.value:'');
+      if(el.checked&&(amt==null||Number.isNaN(amt))){alert('Please type the amount first, for example 85.00');el.checked=false;return}
+      setPaid(id,m,el.checked,amt||0);render();if(el.checked)toast('Marked as paid and added to what you spent.');break}
+    case'newBill':openBill(null);break;
+    case'editBill':openBill(DB.recs[id]);break;
+    case'bSave':saveBill(el.dataset.id||null);break;
+    case'bDelete':{if(!confirm('Delete this bill? Months already paid stay in what you spent. (You can bring it back from Settings › Recently deleted.)'))return;delRec(id);closeEditor();render();toast('Bill deleted.',0,()=>undelRec(id));break}
+    case'priceOf':PRICEITEM=el.dataset.k;render();$('#priceCard').scrollIntoView({behavior:'smooth'});break;
+    case'excel':saveExcel();break;
+    case'pickFolder':pickFolder();break;
+    case'reconnect':reconnect();break;
+    case'saveCopy':saveCopy();break;
+    case'bringIn':$('#pickCopy').value='';$('#pickCopy').click();break;
+    case'saveBudget':{const v=parseMoney($('#sBudget').value);if(Number.isNaN(v)){alert('Please type the budget as a number, for example 1500');return}setS({budget:v||0});render();toast('Budget saved.');break}
+    case'saveStores':setS({stores:$('#sStores').value.split('\n').map(s=>s.trim()).filter(Boolean)});render();toast('Stores saved.');break;
+    case'saveCats':{const c=$('#sCats').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!c.length){alert('Please keep at least one category.');return}setS({cats:c});render();toast('Categories saved.');break}
+    case'theme':setS({theme:el.dataset.v});render();break;
+    case'undel':{const r=DB.recs[id];undelRec(id);if(r.t==='trip'&&r.bill){const p=DB.recs['pay:'+r.bill+':'+r.month];if(p&&p.trip===r.id)put({...p,paid:true,date:r.date,amount:tripTotal(r)})}render();toast('Brought back.');break}
+  }
+});
+document.addEventListener('change',ev=>{
+  const el=ev.target;
+  if(el.dataset.act==='priceSel'){PRICEITEM=el.value;render();return}
+  if(el.dataset.ln!=null){edInput(el);if(el.dataset.f==='name')edNameChanged(el)}
+});
+document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset.ln!=null&&el.tagName==='INPUT')edInput(el)});
+document.addEventListener('submit',ev=>{const f=ev.target;if(f.dataset.form==='addItem'){ev.preventDefault();const n=$('#newName').value.trim();if(!n)return;addItem(n,$('#newQty').value.trim());}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').classList.contains('on')){closeEditor();ED=null}if(ev.key==='Escape')$('#photoView').style.display='none'});
+function addItem(name,qty){
+  const ex=all('item').find(i=>key(i.name)===key(name));
+  if(ex){put({...ex,done:false,qty:qty||ex.qty});toast('"'+ex.name+'" is already on the list.')}
+  else put({id:'item-'+uid(),t:'item',name,qty,done:false,at:Date.now()});
+  render();const n=$('#newName');if(n)n.focus();
+}
+$('#pickPhoto').addEventListener('change',async ev=>{
+  for(const f of ev.target.files){const id='photo-'+uid();await savePhoto(id,await shrink(f));if(ED)ED.photos.push(id)}
+  if(ED)drawEditor()
+});
+$('#pickCopy').addEventListener('change',ev=>{const f=ev.target.files[0];if(f)bringIn(f)});
+
+/* ============ Start ============ */
+(async function start(){
+  try{idb=await idbOpen()}catch(e){idb=null}
+  let a=null;try{a=await idbGet('kv','data')}catch(e){}
+  for(const s of[a,localStorage.getItem('pe.data')]){if(s){try{mergeRecs(JSON.parse(s).recs)}catch(e){}}}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  render();showBanner();
+  if(location.protocol==='https:'||location.hostname==='localhost'){
+    const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
+    if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+  await initFolder();setStatus();
+})();
+</script>
+</body>
+</html>
