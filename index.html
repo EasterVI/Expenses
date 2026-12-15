@@ -15,6 +15,7 @@ header{background:var(--accent);color:var(--accent-ink);padding:10px 16px 0;posi
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 h1{font-size:20px;margin:0;flex:1}
 #status{font-size:13px;padding:3px 10px;border-radius:20px;background:rgba(255,255,255,.18);cursor:pointer;white-space:nowrap}
+#status.send{background:#ffd666;color:#222;font-weight:700;font-size:14px;padding:6px 12px}
 nav{display:flex;gap:2px;margin-top:8px;overflow-x:auto}
 nav button{background:transparent;border:0;color:var(--accent-ink);opacity:.8;padding:10px 14px;font:inherit;font-weight:600;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap}
 nav button.on{background:var(--bg);color:var(--ink);opacity:1}
@@ -146,7 +147,9 @@ const tripTotal=t=>(t.lines||[]).reduce((a,l)=>a+lineTotal(l),0);
    and copies from another device merge without losing anything (newest change wins). */
 let DB={recs:{}};
 const all=t=>Object.values(DB.recs).filter(r=>r.t===t&&!r.del);
-function put(r){r.u=Math.max(Date.now(),((DB.recs[r.id]||{}).u||0)+1);DB.recs[r.id]=r;scheduleSave()}
+function put(r){r.u=Math.max(Date.now(),((DB.recs[r.id]||{}).u||0)+1);DB.recs[r.id]=r;if(r.t!=='set')markUnsent(r.id);scheduleSave()}
+// the phone keeps a list of what was changed on it since the last copy was sent
+function markUnsent(id){try{const u=JSON.parse(localStorage.getItem('pe.unsent')||'[]');if(!u.includes(id)){u.push(id);localStorage.setItem('pe.unsent',JSON.stringify(u))}}catch(e){}}
 function delRec(id){const r=DB.recs[id];if(r&&!r.del)put({...r,del:true,delAt:Date.now()})}
 function undelRec(id){const r=DB.recs[id];if(r&&r.del){const c={...r};delete c.del;delete c.delAt;put(c)}}
 function mergeRecs(inc){let n=0;if(!inc)return 0;for(const id in inc){const b=inc[id],a=DB.recs[id];if(!b||!b.id||!b.t)continue;if(!a||(b.u||0)>(a.u||0)){DB.recs[id]=b;n++}}return n}
@@ -163,7 +166,8 @@ function storeList(){const s=new Map();for(const x of S().stores||[])if(x.trim()
    per day in Backups. */
 let idb=null,dir=null,dirOK=false,saveTimer=null,saving=false,dirty=false,lastSaveErr='';
 const FILE='Personal Expenses data.json';
-const HAS_FOLDER=typeof window.showDirectoryPicker==='function';
+const IS_PHONE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const HAS_FOLDER=!IS_PHONE&&typeof window.showDirectoryPicker==='function';
 function idbOpen(){return new Promise((res,rej)=>{const q=indexedDB.open('personal-expenses',1);q.onupgradeneeded=()=>{q.result.createObjectStore('kv');q.result.createObjectStore('photos')};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 function idbGet(store,k){return new Promise((res,rej)=>{if(!idb)return res(undefined);const q=idb.transaction(store).objectStore(store).get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 function idbPut(store,k,v){return new Promise((res,rej)=>{if(!idb)return res();const tx=idb.transaction(store,'readwrite',{durability:'strict'});tx.objectStore(store).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}
@@ -187,7 +191,10 @@ async function saveNow(){
   saving=false;setStatus();
 }
 async function pruneBackups(bd){try{const names=[];for await(const[n,h]of bd.entries())if(h.kind==='file'&&/^Personal Expenses \d{4}-\d\d-\d\d\.json$/.test(n))names.push(n);names.sort();for(const n of names.slice(0,Math.max(0,names.length-120)))await bd.removeEntry(n)}catch(e){}}
-function setStatus(){const el=$('#status');if(dirty)el.textContent='Saving…';else if(lastSaveErr==='folder')el.textContent='⚠ Not saved to your folder';else if(dirOK)el.textContent='✓ Saved';else if(HAS_FOLDER)el.textContent='✓ Saved in this browser only';else el.textContent='✓ Saved on this phone';}
+function unsent(){try{return JSON.parse(localStorage.getItem('pe.unsent')||'[]').length}catch(e){return 0}}
+function setStatus(){const el=$('#status');el.classList.toggle('send',false);
+  if(!HAS_FOLDER&&!dirty){const n=unsent();if(n){el.textContent='📤 Send '+n+' change'+(n===1?'':'s')+' to PC';el.classList.add('send');return}}
+  if(dirty)el.textContent='Saving…';else if(lastSaveErr==='folder')el.textContent='⚠ Not saved to your folder';else if(dirOK)el.textContent='✓ Saved';else if(HAS_FOLDER)el.textContent='✓ Saved in this browser only';else el.textContent='✓ Saved on this phone';}
 window.addEventListener('pagehide',()=>{if(dirty)saveNow()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&dirty)saveNow()});
 
@@ -310,12 +317,32 @@ function budgetBox(m){
   const left=b-spent,pct=Math.min(100,spent/b*100);
   return`<div class="stats"><div class="stat"><span>Spent in ${monthName(m)}</span><b class="big">${money(spent)}</b></div><div class="stat"><span>Budget</span><b class="big">${money(b)}</b></div><div class="stat"><span>${left>=0?'Left':'Over budget by'}</span><b class="big" style="color:var(${left>=0?'--ok':'--warn'})">${money(Math.abs(left))}</b></div>${due?`<div class="stat"><span>Left after bills still due (${money(due)})</span><b class="big" style="color:var(${left-due>=0?'--ok':'--warn'})">${money(left-due)}</b></div>`:''}</div><div class="bar${left<0?' over':''}"><i style="width:${pct}%"></i></div>`;
 }
+let SPENTVIEW='latest',SPENTKIND='all',SPENTFIND='',SPENTMORE=60;
 function viewSpent(){
-  const trips=monthTrips(MONTH);
-  return`${monthPicker(MONTH,'month')}<div class="card">${budgetBox(MONTH)}</div>
+  const m=SPENTVIEW==='month'?MONTH:thisMonth();
+  const seg=(v,l)=>`<button class="small${SPENTVIEW===v?' main':''}" data-act="spentView" data-v="${v}">${l}</button>`;
+  const kind=(v,l)=>`<button class="chip"${SPENTKIND===v?' style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)"':''} data-act="spentKind" data-v="${v}">${l}</button>`;
+  return`<div class="card">${budgetBox(m)}</div>
   <div class="card"><div class="row"><h2 class="grow">What you spent</h2><button class="main" data-act="newTrip">+ Add spending</button></div>
-  <p class="hint">One line per shopping trip or payment. Click a line to see or change it.</p>
-  ${trips.length?`<table><tr><th>Date</th><th>Store</th><th class="hide-phone">Items</th><th class="num">Total</th></tr>${trips.map(t=>`<tr class="click" data-act="openTrip" data-id="${t.id}"><td>${shortDate(t.date)}</td><td>${esc(t.store||'—')}${t.bill?' <span class="tag soft">Bill</span>':''}${(t.photos||[]).length?' 📷':''}</td><td class="hide-phone muted small">${esc((t.lines||[]).map(l=>l.name).filter(Boolean).slice(0,4).join(', '))}${(t.lines||[]).length>4?'…':''}</td><td class="num"><b>${money(tripTotal(t))}</b></td></tr>`).join('')}</table>`:'<p class="muted">Nothing written down for this month yet.</p>'}</div>`;
+  <div class="row" style="margin:6px 0">${seg('latest','Newest first')}${seg('month','One month')}<input id="spentFind" class="grow" placeholder="🔍 Find a store or item" value="${esc(SPENTFIND)}" autocomplete="off" style="min-width:160px"></div>
+  <div style="margin-bottom:6px">${kind('all','Everything')}${kind('shop','Shopping only')}${kind('bills','Bills only')}</div>
+  ${SPENTVIEW==='month'?monthPicker(MONTH,'month'):''}
+  <p class="hint">Click a line to see it, change it or add a receipt photo.</p>
+  <div id="spentList">${spentListHTML()}</div></div>`;
+}
+function spentListHTML(){
+  let trips=SPENTVIEW==='month'?monthTrips(MONTH):all('trip').sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.u||0)-(a.u||0));
+  if(SPENTKIND==='shop')trips=trips.filter(t=>!t.bill);else if(SPENTKIND==='bills')trips=trips.filter(t=>t.bill);
+  const f=key(SPENTFIND);if(f)trips=trips.filter(t=>key(t.store).includes(f)||(t.lines||[]).some(l=>key(l.name).includes(f))||key(t.note).includes(f));
+  if(!trips.length)return`<p class="muted">${f?'Nothing found.':SPENTVIEW==='month'?'Nothing written down for this month yet.':'Nothing written down yet.'}</p>`;
+  const more=SPENTVIEW==='latest'&&trips.length>SPENTMORE;if(SPENTVIEW==='latest')trips=trips.slice(0,SPENTMORE);
+  let html='<table>',lastM='';
+  for(const t of trips){
+    if(SPENTVIEW==='latest'&&t.date.slice(0,7)!==lastM){lastM=t.date.slice(0,7);html+=`<tr><td colspan="3" style="padding-top:14px"><b>${monthName(lastM)}</b></td></tr>`}
+    const items=(t.lines||[]).map(l=>l.name).filter(Boolean);
+    html+=`<tr class="click" data-act="openTrip" data-id="${t.id}"><td style="white-space:nowrap">${shortDate(t.date)}</td><td>${esc(t.store||'—')}${t.bill?' <span class="tag soft">Bill</span>':''}${(t.photos||[]).length?' 📷':''}${!t.bill&&items.length?`<div class="small muted">${esc(items.slice(0,4).join(', '))}${items.length>4?'…':''}</div>`:''}</td><td class="num"><b>${money(tripTotal(t))}</b></td></tr>`;
+  }
+  return html+'</table>'+(more?'<button data-act="spentMore" style="margin-top:8px">Show more</button>':'');
 }
 
 /* ---- Spending editor ---- */
@@ -375,7 +402,7 @@ function edSave(){
   put(rec);
   if(ED.bill){const pid='pay:'+ED.bill+':'+ED.month,p=DB.recs[pid];if(p&&p.paid)put({...p,amount:tripTotal(rec),date:rec.date})}
   if(ED.fromItems)for(const id of ED.fromItems)delRec(id);
-  closeEditor();if(ED_after)ED_after();render();toast(ED.fromItems?'Saved. The ticked items were taken off your list.':'Saved.');ED=null;
+  closeEditor();if(ED_after)ED_after();render();const msg=ED.fromItems?'Saved. The ticked items were taken off your list.':'Saved.';ED=null;if(!HAS_FOLDER)toast(msg,8000,()=>saveCopy(),'📤 Send to PC');else toast(msg);
 }
 let ED_after=null;
 function closeEditor(){$('#overlay').classList.remove('on');ED_after=null}
@@ -502,10 +529,10 @@ async function saveCopy(){
   if(!HAS_FOLDER&&navigator.canShare&&navigator.canShare({files:[file]})){
     // Phone: opens the share list, so the copy can go straight to Dropbox
     try{await navigator.share({files:[file],title:name})}catch(e){if(e.name==='AbortError')return;download(file,name)}
-    localStorage.setItem('pe.lastCopy',String(Date.now()));showBanner();
+    localStorage.setItem('pe.lastCopy',String(Date.now()));localStorage.removeItem('pe.unsent');showBanner();setStatus();
     toast('Copy made. In Dropbox, put it in your Personal Expenses folder.',6000);return}
   download(file,name);
-  localStorage.setItem('pe.lastCopy',String(Date.now()));showBanner();
+  localStorage.setItem('pe.lastCopy',String(Date.now()));localStorage.removeItem('pe.unsent');showBanner();setStatus();
   toast('Copy saved to your Downloads folder. Keep it somewhere safe.',5000);
 }
 async function bringIn(file){
@@ -566,14 +593,14 @@ async function saveExcel(){
 
 /* ============ Toast and photo viewer ============ */
 let toastTimer=null,toastUndo=null;
-function toast(msg,ms,undo){const t=$('#toast');t.querySelector('span').textContent=msg;toastUndo=undo||null;t.querySelector('button').style.display=undo?'':'none';t.style.display='flex';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.style.display='none';toastUndo=null},ms||(undo?7000:3000))}
-$('#toast button').onclick=()=>{if(toastUndo)toastUndo();$('#toast').style.display='none';toastUndo=null;render()};
+function toast(msg,ms,undo,label){const t=$('#toast');t.querySelector('span').textContent=msg;toastUndo=undo||null;t.querySelector('button').textContent=label||'Undo';t.querySelector('button').style.display=undo?'':'none';t.style.display='flex';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.style.display='none';toastUndo=null},ms||(undo?7000:3000))}
+$('#toast button').onclick=()=>{const f=toastUndo;$('#toast').style.display='none';toastUndo=null;if(f)f();render()};
 $('#photoView').onclick=()=>{$('#photoView').style.display='none'};
 
 /* ============ Clicks and typing ============ */
 document.addEventListener('click',async ev=>{
   const tb=ev.target.closest('#tabs button');if(tb){TAB=tb.dataset.tab;localStorage.setItem('pe.tab',TAB);render();window.scrollTo(0,0);return}
-  if(ev.target.id==='status'){TAB='settings';render();return}
+  if(ev.target.id==='status'){if(ev.target.classList.contains('send'))saveCopy();else{TAB='settings';render()}return}
   if(ev.target===$('#overlay')){return}
   const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
   switch(a){
@@ -585,8 +612,11 @@ document.addEventListener('click',async ev=>{
       openEditor(null,{fromItems:tk.map(i=>i.id),lines:tk.map(i=>{const e=ix[key(i.name)];const q=num(i.qty);return{name:i.name,qty:i.qty&&!Number.isNaN(q)?String(q):'1',price:e?centsToText(e.last.price):'',cat:e?e.cat||'':''}})});break}
     case'month':{const k=+el.dataset.k;MONTH=k?addMonths(MONTH,k):thisMonth();render();break}
     case'billMonth':{const k=+el.dataset.k;BILLMONTH=k?addMonths(BILLMONTH,k):thisMonth();render();break}
-    case'goMonth':MONTH=el.dataset.m;TAB='spent';render();break;
-    case'newTrip':openEditor(null,MONTH!==thisMonth()?{date:MONTH+'-01'}:null);break;
+    case'goMonth':MONTH=el.dataset.m;TAB='spent';SPENTVIEW='month';render();break;
+    case'spentView':SPENTVIEW=el.dataset.v;if(SPENTVIEW==='month')MONTH=thisMonth();render();break;
+    case'spentKind':SPENTKIND=el.dataset.v;render();break;
+    case'spentMore':SPENTMORE+=60;$('#spentList').innerHTML=spentListHTML();break;
+    case'newTrip':openEditor(null,TAB==='spent'&&SPENTVIEW==='month'&&MONTH!==thisMonth()?{date:MONTH+'-01'}:null);break;
     case'openTrip':{const t=DB.recs[id];if(t)openEditor(t);break}
     case'eAddLine':ED.lines.push({name:'',qty:'1',price:'',cat:''});drawEditor();{const ins=document.querySelectorAll('.ln-name');ins[ins.length-1].focus()}break;
     case'eDelLine':ED.lines.splice(+el.dataset.i,1);if(!ED.lines.length)ED.lines.push({name:'',qty:'1',price:'',cat:''});drawEditor();break;
@@ -622,7 +652,7 @@ document.addEventListener('change',ev=>{
   if(el.dataset.act==='priceSel'){PRICEITEM=el.value;render();return}
   if(el.dataset.ln!=null){edInput(el);if(el.dataset.f==='name')edNameChanged(el)}
 });
-document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset.ln!=null&&el.tagName==='INPUT')edInput(el)});
+document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='spentFind'){SPENTFIND=el.value;$('#spentList').innerHTML=spentListHTML();return}if(el.dataset.ln!=null&&el.tagName==='INPUT')edInput(el)});
 document.addEventListener('submit',ev=>{const f=ev.target;if(f.dataset.form==='addItem'){ev.preventDefault();const n=$('#newName').value.trim();if(!n)return;addItem(n,$('#newQty').value.trim());}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#overlay').classList.contains('on')){closeEditor();ED=null}if(ev.key==='Escape')$('#photoView').style.display='none'});
 function addItem(name,qty){
@@ -649,6 +679,8 @@ $('#pickCopy').addEventListener('change',ev=>{const f=ev.target.files[0];if(f)br
     if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
   await initFolder();setStatus();
+  const check=async()=>{if(!dir||!dirOK||checking)return;checking=true;try{const n=await bringInFolderCopies();if(n){render();await saveNow()}}finally{checking=false}};
+  let checking=false;setInterval(check,60000);window.addEventListener('focus',check);
 })();
 </script>
 </body>
